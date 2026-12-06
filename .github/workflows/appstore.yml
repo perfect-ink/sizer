@@ -6,7 +6,6 @@
 #                         wait for Apple to process it, then submit it for review;
 #                         it goes live automatically once approved
 #   manual run (tag)   -> same, for an existing tag; untick "submit" to stop at upload
-#   PR touching this   -> dry run: build only if the secrets are there, no upload
 #
 # Everything comes from team XS9W9A8FWM (the Makefile's TEAM_ID): the
 # certificates, the profile and the API key. Repository secrets (skipped with
@@ -40,8 +39,6 @@ on:
         description: Submit for review once processed
         type: boolean
         default: true
-  pull_request:
-    paths: [.github/workflows/appstore.yml, Makefile, Sizer.entitlements, fastlane/**]
 
 permissions:
   contents: read

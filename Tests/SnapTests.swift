@@ -44,6 +44,7 @@ struct SnapTests {
             if t == 1 {
                 settleSnapFrame(snap: snap, endSize: endSize, visibleFrame: v, primaryH: ph,
                                 readSize: { w.frame.size },
+                                readPosition: { w.frame.origin },
                                 setSize: { w.setSize($0) },
                                 setPosition: { w.setPosition($0) })
             }

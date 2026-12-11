@@ -84,12 +84,20 @@ func shouldRepositionBeforeResizing(from start: CGRect, to end: CGRect) -> Bool 
 /// (or maximum) size, so move it to keep the snap's anchor edge flush.
 func settleSnapFrame(snap: WindowSnap, endSize: CGSize, visibleFrame v: CGRect, primaryH: CGFloat,
                      readSize: () -> CGSize,
+                     readPosition: () -> CGPoint,
                      setSize: (CGSize) -> Void,
                      setPosition: (CGPoint) -> Void) {
+    func close(_ a: CGSize, _ b: CGSize) -> Bool { abs(a.width - b.width) <= 1 && abs(a.height - b.height) <= 1 }
+    func close(_ a: CGPoint, _ b: CGPoint) -> Bool { abs(a.x - b.x) <= 1 && abs(a.y - b.y) <= 1 }
+
     var actual = readSize()
-    guard actual != endSize else { return }
-    setSize(endSize)
-    actual = readSize()
-    guard actual != endSize else { return }
-    setPosition(axOrigin(snap: snap, size: actual, visibleFrame: v, primaryH: primaryH))
+    if !close(actual, endSize) {
+        setSize(endSize)
+        actual = readSize()
+    }
+    // Always verify the origin: a window moved while still large can be clamped by the
+    // screen edge (e.g. Right Half) and end at the right size but the wrong place.
+    let target = axOrigin(snap: snap, size: actual, visibleFrame: v, primaryH: primaryH)
+    if close(readPosition(), target) { return }
+    setPosition(target)
 }

@@ -76,6 +76,13 @@ private func settle(_ axWindow: AXUIElement, snap: WindowSnap, endSize: CGSize,
                let ref { AXValueGetValue(ref as! AXValue, .cgSize, &size) }
             return size
         },
+        readPosition: {
+            var ref: CFTypeRef?
+            var pos = CGPoint.zero
+            if AXUIElementCopyAttributeValue(axWindow, kAXPositionAttribute as CFString, &ref) == .success,
+               let ref { AXValueGetValue(ref as! AXValue, .cgPoint, &pos) }
+            return pos
+        },
         setSize: { size in
             var sz = size
             if let value = AXValueCreate(.cgSize, &sz) {
@@ -504,6 +511,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         buildMenu()
         checkAccessibility()
         registerHotkeys()
+        restoreLaunchAtLogin()
         syncLaunchAtLoginState()
     }
 
@@ -587,6 +595,16 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         return false
+    }
+
+    /// Reinstalling or rebuilding the app changes its code signature, which makes
+    /// macOS drop the login item. If the user wanted it on, quietly register again
+    /// instead of letting the sync below record it as turned off.
+    func restoreLaunchAtLogin() {
+        guard #available(macOS 13.0, *), BindingStore.shared.launchAtLogin else { return }
+        guard SMAppService.mainApp.status == .notRegistered || SMAppService.mainApp.status == .notFound else { return }
+        do { try SMAppService.mainApp.register() }
+        catch { NSLog("Sizer: launch-at-login re-register failed: \(error)") }
     }
 
     /// Reconcile the stored preference with the real login-item status. Called on

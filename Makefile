@@ -60,6 +60,11 @@ build:
 	@rm -f $(foreach arch,$(ARCHS),$(DIST_DIR)/$(APP)-$(arch))
 	@cp Info.plist $(DIST_BUNDLE)/Contents/Info.plist
 	@cp $(ICON_ICNS) $(DIST_BUNDLE)/Contents/Resources/$(APP).icns
+	@# Sign with a stable local identity when present, so macOS keeps the Accessibility
+	@# grant and login item across rebuilds. Create a "Sizer Dev" code-signing cert in Keychain Access.
+	@if security find-certificate -c "Sizer Dev" >/dev/null 2>&1; then \
+		codesign --force --sign "Sizer Dev" $(DIST_BUNDLE) && echo "  signed with Sizer Dev"; \
+	else echo "  (unsigned: no \"Sizer Dev\" cert, permissions will reset on rebuild)"; fi
 	@echo "✓ $(DIST_BUNDLE)"
 
 # Build, sign and package for the Mac App Store: a universal, sandboxed build with

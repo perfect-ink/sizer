@@ -17,7 +17,7 @@ DIST_BUNDLE := $(DIST_DIR)/$(APP).app
 INST_BUNDLE := $(INST_DIR)/$(APP).app
 ICON_ICNS   := $(RES_DIR)/$(APP).icns
 
-.PHONY: appstore appstore-secrets screenshots metadata submit dev build open close install uninstall reinstall icon clean all test bump
+.PHONY: cert install-open appstore appstore-secrets screenshots metadata submit dev build open close install uninstall reinstall icon clean all test bump
 
 all: open
 
@@ -60,11 +60,13 @@ build:
 	@rm -f $(foreach arch,$(ARCHS),$(DIST_DIR)/$(APP)-$(arch))
 	@cp Info.plist $(DIST_BUNDLE)/Contents/Info.plist
 	@cp $(ICON_ICNS) $(DIST_BUNDLE)/Contents/Resources/$(APP).icns
-	@# Sign with a stable local identity when present, so macOS keeps the Accessibility
-	@# grant and login item across rebuilds. Create a "Sizer Dev" code-signing cert in Keychain Access.
+	@# Sign with the stable "Sizer Dev" cert (make cert) so macOS keeps the Accessibility
+	@# grant and login item across rebuilds; otherwise ad-hoc, which resets them every build.
 	@if security find-certificate -c "Sizer Dev" >/dev/null 2>&1; then \
-		codesign --force --sign "Sizer Dev" $(DIST_BUNDLE) && echo "  signed with Sizer Dev"; \
-	else echo "  (unsigned: no \"Sizer Dev\" cert, permissions will reset on rebuild)"; fi
+		codesign --force --identifier $(BUNDLE_ID) --sign "Sizer Dev" $(DIST_BUNDLE) && echo "  signed: Sizer Dev"; \
+	else \
+		codesign --force --identifier $(BUNDLE_ID) --sign - $(DIST_BUNDLE) && echo "  signed ad-hoc (run 'make cert' once for a stable signature)"; \
+	fi
 	@echo "✓ $(DIST_BUNDLE)"
 
 # Build, sign and package for the Mac App Store: a universal, sandboxed build with
@@ -150,6 +152,22 @@ open:
 	@$(MAKE) install
 	open $(INST_BUNDLE)
 
+# One-time: create a self-signed "Sizer Dev" code-signing cert in the login keychain.
+CERT_DIR := $(BUILD_DIR)/cert
+cert:
+	@if security find-certificate -c "Sizer Dev" >/dev/null 2>&1; then echo "✓ Sizer Dev already exists"; exit 0; fi; \
+	mkdir -p $(CERT_DIR); \
+	printf '[req]\ndistinguished_name=dn\nx509_extensions=ext\nprompt=no\n[dn]\nCN=Sizer Dev\n[ext]\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=critical,codeSigning\nbasicConstraints=critical,CA:false\n' > $(CERT_DIR)/c.cnf; \
+	openssl req -x509 -newkey rsa:2048 -nodes -keyout $(CERT_DIR)/k.pem -out $(CERT_DIR)/c.pem -days 3650 -config $(CERT_DIR)/c.cnf 2>/dev/null; \
+	openssl pkcs12 -export -inkey $(CERT_DIR)/k.pem -in $(CERT_DIR)/c.pem -out $(CERT_DIR)/c.p12 -passout pass:sizer -legacy 2>/dev/null || openssl pkcs12 -export -inkey $(CERT_DIR)/k.pem -in $(CERT_DIR)/c.pem -out $(CERT_DIR)/c.p12 -passout pass:sizer; \
+	security import $(CERT_DIR)/c.p12 -k ~/Library/Keychains/login.keychain-db -P sizer -T /usr/bin/codesign; \
+	security add-trusted-cert -p codeSign -k ~/Library/Keychains/login.keychain-db $(CERT_DIR)/c.pem; \
+	rm -f $(CERT_DIR)/c.cnf $(CERT_DIR)/k.pem $(CERT_DIR)/c.pem $(CERT_DIR)/c.p12; rmdir $(CERT_DIR); \
+	echo "✓ Created Sizer Dev (rebuild, then re-grant Accessibility once)"
+
+# Alias: build, sign, install and open.
+install-open: open
+
 # Kill the app.
 close:
 	@pkill -x $(APP) || true
@@ -166,7 +184,7 @@ reinstall: uninstall install
 
 # Clean existing builds.
 clean:
-	rm -rf $(BUILD_DIR) $(DIST_DIR) $(RES_DIR)
+	rm -rf $(BUILD_DIR) $(DIST_DIR)
 	@echo "✓ Cleaned"
 
 # Check that the sources compile.

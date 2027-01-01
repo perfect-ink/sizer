@@ -395,7 +395,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             dragCheck.leadingAnchor.constraint(equalTo: v.leadingAnchor, constant: 16),
 
             dragNote.topAnchor.constraint(equalTo: dragCheck.bottomAnchor, constant: 4),
-            dragNote.leadingAnchor.constraint(equalTo: dragCheck.leadingAnchor, constant: 18),
+            dragNote.leadingAnchor.constraint(equalTo: dragCheck.leadingAnchor, constant: 22),
             dragNote.trailingAnchor.constraint(equalTo: v.trailingAnchor, constant: -16),
 
             finderCheck.topAnchor.constraint(equalTo: dragNote.bottomAnchor, constant: 14),

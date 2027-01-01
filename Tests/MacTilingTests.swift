@@ -1,12 +1,18 @@
 import Foundation
 
+/// Keeps values in memory, so the test never touches the real macOS settings or
+/// leaves a preferences file behind.
+final class FakeDefaults: UserDefaults {
+    private var values: [String: Bool] = [:]
+    override func object(forKey key: String) -> Any? { values[key] }
+    override func bool(forKey key: String) -> Bool { values[key] ?? false }
+    override func set(_ value: Bool, forKey key: String) { values[key] = value }
+}
+
 @main
 struct MacTilingTests {
     static func main() {
-        // A throwaway domain, so the test never touches the real macOS settings.
-        let suite = "sizer-tests-\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = FakeDefaults(suiteName: nil)!
 
         precondition(MacTiling.isOn(in: defaults), "Untouched switches count as on")
 

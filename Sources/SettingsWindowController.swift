@@ -426,7 +426,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
 
     private func refreshAccessibilityStatus() {
         let trusted = AXIsProcessTrusted()
-        axStatusLabel?.stringValue = trusted ? "✓ Accessibility granted" : "⚠ Accessibility not granted — click Open Settings to reset and re-add Sizer"
+        axStatusLabel?.stringValue = trusted ? "✓ Accessibility granted" : "⚠ Accessibility not granted. Click Open Settings and turn on Sizer."
         axStatusLabel?.textColor   = trusted ? .systemGreen : .systemOrange
         axOpenBtn?.isHidden        = trusted
     }
@@ -453,7 +453,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     }
 
     @objc private func openAccessibilitySettings() {
-        AppDelegate.shared?.resetAndOpenAccessibilitySettings()
+        AppDelegate.shared?.openAccessibilitySettings()
     }
 
     @objc private func resetDefaults() {

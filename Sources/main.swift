@@ -715,59 +715,55 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: Accessibility
 
-    private var accessibilityAlertPending = false
-    private var lastAccessibilityDismissal: Date?
+    private var lastAccessibilityPrompt: Date?
 
     func checkAccessibility() {
-        guard !AXIsProcessTrusted() else { return }
-
-        // One alert at a time, and don't nag right after "Later" — otherwise every
-        // hotkey press (including ones made in System Settings) stacks another alert.
-        if accessibilityAlertPending { return }
-        if let last = lastAccessibilityDismissal, Date().timeIntervalSince(last) < 60 { return }
-        accessibilityAlertPending = true
-
-        DispatchQueue.main.async { [weak self] in
-            guard let self else { return }
-            defer {
-                self.accessibilityAlertPending = false
-                self.lastAccessibilityDismissal = Date()
-            }
-            guard !AXIsProcessTrusted() else { return }
-            let alert = NSAlert()
-            alert.messageText = "Accessibility Permission Required"
-            alert.informativeText = """
-                Sizer needs Accessibility access to resize windows and capture global hotkeys.
-
-                Please grant access in:
-                System Settings → Privacy & Security → Accessibility
-                """
-            alert.alertStyle = .warning
-            alert.addButton(withTitle: "Open System Settings")
-            alert.addButton(withTitle: "Later")
-            NSApp.activate(ignoringOtherApps: true)
-            if alert.runModal() == .alertFirstButtonReturn {
-                self.resetAndOpenAccessibilitySettings()
-            }
+        let defaults = UserDefaults.standard
+        let signature = codeRequirement()
+        if AXIsProcessTrusted() {
+            defaults.set(signature, forKey: Self.accessibilitySignatureKey)
+            return
         }
-    }
+        // Don't ask again on every hotkey press.
+        if let last = lastAccessibilityPrompt, Date().timeIntervalSince(last) < 60 { return }
+        lastAccessibilityPrompt = Date()
 
-    /// Drops any stale Accessibility entry for this app (e.g. from a previous build with a
-    /// different code signature, which shows as enabled but is never trusted), re-registers
-    /// the app so it appears fresh in the list, then opens System Settings.
-    func resetAndOpenAccessibilitySettings() {
+        // macOS ties access to the app's signature. An entry left by a differently signed
+        // build shows as on but is never trusted, so drop it once and let macOS add this one.
         // tccutil can't run inside the sandbox; App Store builds have one stable signature anyway.
         #if !APPSTORE
-        let reset = Process()
-        reset.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
-        reset.arguments = ["reset", "Accessibility", Bundle.main.bundleIdentifier ?? "org.perfectink.sizer"]
-        try? reset.run()
-        reset.waitUntilExit()
+        if signature != defaults.string(forKey: Self.accessibilitySignatureKey) {
+            defaults.set(signature, forKey: Self.accessibilitySignatureKey)
+            let reset = Process()
+            reset.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+            reset.arguments = ["reset", "Accessibility", Bundle.main.bundleIdentifier ?? "org.perfectink.sizer"]
+            if (try? reset.run()) != nil { reset.waitUntilExit() }
+        }
         #endif
 
+        // macOS's own prompt explains the permission, adds Sizer to the list and links to
+        // System Settings, so Sizer shows no alert of its own.
         let opts = [kAXTrustedCheckOptionPrompt.takeRetainedValue() as String: true] as CFDictionary
         _ = AXIsProcessTrustedWithOptions(opts)
+    }
 
+    private static let accessibilitySignatureKey = "accessibilitySignature"
+
+    /// The signing requirement macOS matches permissions against. It stays the same between
+    /// builds signed with one certificate, and changes with every ad hoc build.
+    private func codeRequirement() -> String? {
+        var code: SecCode?
+        var staticCode: SecStaticCode?
+        var requirement: SecRequirement?
+        var text: CFString?
+        guard SecCodeCopySelf([], &code) == errSecSuccess, let code,
+              SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess, let staticCode,
+              SecCodeCopyDesignatedRequirement(staticCode, [], &requirement) == errSecSuccess, let requirement,
+              SecRequirementCopyString(requirement, [], &text) == errSecSuccess else { return nil }
+        return text as String?
+    }
+
+    func openAccessibilitySettings() {
         NSWorkspace.shared.open(
             URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
         )

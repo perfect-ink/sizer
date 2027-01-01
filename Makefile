@@ -33,6 +33,16 @@ $(ICON_ICNS): Scripts/generate-icon.swift
 	@rm -rf $(RES_DIR)/$(APP).iconset /tmp/sizer-icon-gen
 	@echo "✓ $@"
 
+# Sign a bundle with the stable "Sizer Dev" cert (make cert) so macOS keeps the Accessibility
+# grant and login item across rebuilds; otherwise ad hoc, which resets them every build.
+define sign
+	@if security find-certificate -c "Sizer Dev" >/dev/null 2>&1; then \
+		codesign --force --identifier $(BUNDLE_ID) --sign "Sizer Dev" $(1) && echo "  signed: Sizer Dev"; \
+	else \
+		codesign --force --identifier $(BUNDLE_ID) --sign - $(1) && echo "  signed ad-hoc (run 'make cert' once for a stable signature)"; \
+	fi
+endef
+
 # Build for development and open.
 dev: $(DEV_BUNDLE)
 	open $(DEV_BUNDLE)
@@ -44,6 +54,7 @@ $(DEV_BUNDLE): $(SRC) Info.plist $(ICON_ICNS)
 	swiftc $(SRC) $(FLAGS) -target $(shell uname -m)-apple-macos$(MIN_MACOS) -o $@/Contents/MacOS/$(APP)
 	@cp Info.plist $@/Contents/Info.plist
 	@cp $(ICON_ICNS) $@/Contents/Resources/$(APP).icns
+	$(call sign,$@)
 	@echo "✓ $@"
 
 # Build for production.
@@ -60,13 +71,7 @@ build:
 	@rm -f $(foreach arch,$(ARCHS),$(DIST_DIR)/$(APP)-$(arch))
 	@cp Info.plist $(DIST_BUNDLE)/Contents/Info.plist
 	@cp $(ICON_ICNS) $(DIST_BUNDLE)/Contents/Resources/$(APP).icns
-	@# Sign with the stable "Sizer Dev" cert (make cert) so macOS keeps the Accessibility
-	@# grant and login item across rebuilds; otherwise ad-hoc, which resets them every build.
-	@if security find-certificate -c "Sizer Dev" >/dev/null 2>&1; then \
-		codesign --force --identifier $(BUNDLE_ID) --sign "Sizer Dev" $(DIST_BUNDLE) && echo "  signed: Sizer Dev"; \
-	else \
-		codesign --force --identifier $(BUNDLE_ID) --sign - $(DIST_BUNDLE) && echo "  signed ad-hoc (run 'make cert' once for a stable signature)"; \
-	fi
+	$(call sign,$(DIST_BUNDLE))
 	@echo "✓ $(DIST_BUNDLE)"
 
 # Build, sign and package for the Mac App Store: a universal, sandboxed build with

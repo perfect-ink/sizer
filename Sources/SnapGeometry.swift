@@ -106,8 +106,9 @@ func settleSnapFrame(snap: WindowSnap, endSize: CGSize, visibleFrame v: CGRect, 
 
 /// How close to a screen edge the cursor must be for a dragged window to snap.
 private let dragEdgeDepth: CGFloat = 6
-/// How far along an edge from a corner still counts as that corner.
-private let dragCornerLength: CGFloat = 120
+/// How much of each screen edge, from either end, counts as that corner. The middle
+/// half of the edge is left for the halves and for Maximize.
+private let dragCornerShare: CGFloat = 0.25
 
 /// Whether a screen holds the cursor (NS coordinates). The cursor sits on a screen's
 /// left and top boundary but never on its right or bottom one, so a point shared by
@@ -124,8 +125,8 @@ func dragSnap(at p: CGPoint, screenFrame f: CGRect) -> WindowSnap? {
     let top = f.maxY - p.y, bottom = p.y - f.minY
     guard min(left, right, top, bottom) <= dragEdgeDepth else { return nil }
 
-    let cornerX = min(dragCornerLength, f.width / 4)
-    let cornerY = min(dragCornerLength, f.height / 4)
+    let cornerX = f.width * dragCornerShare
+    let cornerY = f.height * dragCornerShare
     if top <= cornerY    && left  <= cornerX { return .topLeft }
     if top <= cornerY    && right <= cornerX { return .topRight }
     if bottom <= cornerY && left  <= cornerX { return .bottomLeft }

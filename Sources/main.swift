@@ -681,6 +681,44 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         dragSnapMenuItem?.state = enabled ? .on : .off
         settingsController?.refreshDragSnap()
         updateDragSnap()
+        // Wait for the menu to close or the checkbox to redraw before showing an alert.
+        if enabled { DispatchQueue.main.async { [weak self] in self?.offerToTurnOffMacTiling() } }
+    }
+
+    /// Asks once about macOS's own drag tiling, which would react to the same drags.
+    /// The App Store build is sandboxed and can't read or change that setting, so it
+    /// offers to open System Settings instead.
+    private func offerToTurnOffMacTiling() {
+        guard #available(macOS 15.0, *) else { return }
+        let askedKey = "askedAboutMacTiling"
+        guard !UserDefaults.standard.bool(forKey: askedKey) else { return }
+
+        #if !APPSTORE
+        guard let tiling = UserDefaults(suiteName: MacTiling.settingsDomain),
+              MacTiling.isOn(in: tiling) else { return }
+        #endif
+        UserDefaults.standard.set(true, forKey: askedKey)
+
+        let alert = NSAlert()
+        #if APPSTORE
+        alert.messageText = "Turn off macOS’s window tiling?"
+        alert.informativeText = "macOS can also tile windows you drag to a screen edge, so both could react to the same drag. In Desktop & Dock → Windows, turn off dragging windows to screen edges and to the menu bar."
+        alert.addButton(withTitle: "Open System Settings")
+        alert.addButton(withTitle: "Not Now")
+        #else
+        alert.messageText = "Turn off macOS’s window tiling too?"
+        alert.informativeText = "macOS also tiles windows you drag to a screen edge, so both could react to the same drag. You can turn it back on in System Settings → Desktop & Dock → Windows."
+        alert.addButton(withTitle: "Turn Off")
+        alert.addButton(withTitle: "Keep On")
+        #endif
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+
+        #if APPSTORE
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Desktop-Settings.extension")!)
+        #else
+        MacTiling.turnOff(in: tiling)
+        #endif
     }
 
     /// Watches window drags only while Sizer and the drag setting are both on.

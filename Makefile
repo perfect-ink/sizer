@@ -205,6 +205,9 @@ test:
 	trap 'rm -f "$$test_bin"' EXIT; \
 	swiftc Sources/SnapGeometry.swift Tests/SnapTests.swift -o "$$test_bin"; \
 	"$$test_bin"
+	@mkdir -p $(BUILD_DIR)
+	@swiftc Sources/MacTiling.swift Tests/MacTilingTests.swift -o $(BUILD_DIR)/tiling-tests
+	@$(BUILD_DIR)/tiling-tests
 	@echo "✓ Tests passed"
 
 # Bump the patch version, commit (along with any pending changes), tag, and push.

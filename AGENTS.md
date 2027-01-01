@@ -16,6 +16,7 @@ Sizer is a macOS window-sizing utility with global keyboard shortcuts, written i
 - `Sources/Animation.swift`: window animation scheduling. Keep it free of AppKit so the test can compile it alone.
 - `Sources/SnapGeometry.swift`: snap sizes, positions and drag zones. Keep it free of AppKit so the test can compile it alone.
 - `Sources/DragSnap.swift`: optional drag-to-edge snapping and its preview.
+- `Sources/MacTiling.swift`: macOS's own drag tiling settings. Keep it free of AppKit so the test can compile it alone.
 - `Sources/BindingStore.swift`: stored shortcut bindings (Carbon key codes); hot keys are registered in `main.swift`.
 - `Sources/SettingsWindowController.swift`: settings window (General and Shortcuts tabs).
 - `Info.plist`: bundle metadata and version.

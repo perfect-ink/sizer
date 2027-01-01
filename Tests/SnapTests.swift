@@ -170,6 +170,15 @@ struct SnapTests {
                 (CGPoint(x: f.maxX - 1, y: f.maxY - 100), .topRight),
                 (CGPoint(x: f.minX + 100, y: f.minY + 1), .bottomLeft),
                 (CGPoint(x: f.maxX - 1, y: f.minY + 1), .bottomRight),
+                // Corners take a quarter of each edge, whatever the screen size.
+                (CGPoint(x: f.minX + f.width * 0.24, y: f.maxY), .topLeft),
+                (CGPoint(x: f.minX + f.width * 0.26, y: f.maxY), .maximize),
+                (CGPoint(x: f.maxX - f.width * 0.24, y: f.minY + 1), .bottomRight),
+                (CGPoint(x: f.maxX - f.width * 0.26, y: f.minY + 1), .bottom),
+                (CGPoint(x: f.minX, y: f.minY + f.height * 0.24), .bottomLeft),
+                (CGPoint(x: f.minX, y: f.minY + f.height * 0.26), .left),
+                (CGPoint(x: f.maxX - 1, y: f.maxY - f.height * 0.24), .topRight),
+                (CGPoint(x: f.maxX - 1, y: f.maxY - f.height * 0.26), .right),
                 (CGPoint(x: f.midX, y: f.midY), nil),
                 (CGPoint(x: f.minX + 50, y: f.maxY - 50), nil),         // near a corner, touching no edge
                 (CGPoint(x: f.midX, y: f.maxY - 20), nil),              // title bar of a maximized window

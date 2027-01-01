@@ -101,3 +101,60 @@ func settleSnapFrame(snap: WindowSnap, endSize: CGSize, visibleFrame v: CGRect, 
     if close(readPosition(), target) { return }
     setPosition(target)
 }
+
+// MARK: - Drag to snap
+
+/// How close to a screen edge the cursor must be for a dragged window to snap.
+private let dragEdgeDepth: CGFloat = 6
+/// How far along an edge from a corner still counts as that corner.
+private let dragCornerLength: CGFloat = 120
+
+/// Whether a screen holds the cursor (NS coordinates). The cursor sits on a screen's
+/// left and top boundary but never on its right or bottom one, so a point shared by
+/// two displays belongs to exactly one of them.
+func screenFrame(_ f: CGRect, contains p: CGPoint) -> Bool {
+    p.x >= f.minX && p.x < f.maxX && p.y > f.minY && p.y <= f.maxY
+}
+
+/// The snap for a window dropped with the cursor at `p`, or nil away from the edges.
+/// Uses the full screen frame: the cursor can pass over the menu bar and the Dock.
+func dragSnap(at p: CGPoint, screenFrame f: CGRect) -> WindowSnap? {
+    guard screenFrame(f, contains: p) else { return nil }
+    let left = p.x - f.minX, right = f.maxX - p.x
+    let top = f.maxY - p.y, bottom = p.y - f.minY
+    guard min(left, right, top, bottom) <= dragEdgeDepth else { return nil }
+
+    let cornerX = min(dragCornerLength, f.width / 4)
+    let cornerY = min(dragCornerLength, f.height / 4)
+    if top <= cornerY    && left  <= cornerX { return .topLeft }
+    if top <= cornerY    && right <= cornerX { return .topRight }
+    if bottom <= cornerY && left  <= cornerX { return .bottomLeft }
+    if bottom <= cornerY && right <= cornerX { return .bottomRight }
+
+    if left <= dragEdgeDepth  { return .left }
+    if right <= dragEdgeDepth { return .right }
+    return top <= dragEdgeDepth ? .maximize : .bottom
+}
+
+/// Where `snap` puts a window, in NS coordinates (bottom-left origin).
+func snapFrame(for snap: WindowSnap, visibleFrame v: CGRect) -> CGRect {
+    let size = desiredSize(for: snap, visibleFrame: v)
+    let origin = axOrigin(snap: snap, size: size, visibleFrame: v, primaryH: 0)
+    return CGRect(x: origin.x, y: -origin.y - size.height, width: size.width, height: size.height)
+}
+
+/// True if a window was dragged, not resized (its size changes) or left in place
+/// while something inside it, such as text or a file, was dragged.
+func isWindowMove(from start: CGRect, to now: CGRect) -> Bool {
+    abs(now.width - start.width) <= 2 && abs(now.height - start.height) <= 2
+        && max(abs(now.minX - start.minX), abs(now.minY - start.minY)) >= 5
+}
+
+/// Picks the window at `bounds` from an app's window frames. Right after a drop an app
+/// can still report a slightly old position, so match on size and take the nearest.
+func indexOfWindow(at bounds: CGRect, in frames: [CGRect]) -> Int? {
+    func distance(_ f: CGRect) -> CGFloat { hypot(f.minX - bounds.minX, f.minY - bounds.minY) }
+    return frames.indices
+        .filter { abs(frames[$0].width - bounds.width) <= 2 && abs(frames[$0].height - bounds.height) <= 2 }
+        .min { distance(frames[$0]) < distance(frames[$1]) }
+}

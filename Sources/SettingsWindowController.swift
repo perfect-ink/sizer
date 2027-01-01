@@ -308,6 +308,24 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         speedNote.textColor = .tertiaryLabelColor
         v.addSubview(speedNote)
 
+        let dragCheck = NSButton(checkboxWithTitle: "Snap windows dragged to a screen edge or corner",
+                                 target: self, action: #selector(dragSnapToggled(_:)))
+        dragCheck.translatesAutoresizingMaskIntoConstraints = false
+        dragCheck.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        dragCheck.state = BindingStore.shared.dragSnapEnabled ? .on : .off
+        v.addSubview(dragCheck)
+
+        var dragNoteText = "Sides and bottom fill half the screen, corners a quarter, and the top all of it."
+        if #available(macOS 15.0, *) {
+            dragNoteText += " macOS can also tile dragged windows. To avoid both acting at once, turn that off in System Settings → Desktop & Dock → Windows."
+        }
+        let dragNote = NSTextField(wrappingLabelWithString: dragNoteText)
+        dragNote.translatesAutoresizingMaskIntoConstraints = false
+        dragNote.isSelectable = false
+        dragNote.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        dragNote.textColor = .tertiaryLabelColor
+        v.addSubview(dragNote)
+
         let finderLabel = NSTextField(labelWithString: "Finder sidebar:")
         finderLabel.translatesAutoresizingMaskIntoConstraints = false
         finderLabel.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
@@ -373,7 +391,14 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             speedNote.leadingAnchor.constraint(equalTo: speedControl.leadingAnchor),
             speedNote.trailingAnchor.constraint(equalTo: v.trailingAnchor, constant: -16),
 
-            finderCheck.topAnchor.constraint(equalTo: speedNote.bottomAnchor, constant: 14),
+            dragCheck.topAnchor.constraint(equalTo: speedNote.bottomAnchor, constant: 14),
+            dragCheck.leadingAnchor.constraint(equalTo: v.leadingAnchor, constant: 16),
+
+            dragNote.topAnchor.constraint(equalTo: dragCheck.bottomAnchor, constant: 4),
+            dragNote.leadingAnchor.constraint(equalTo: dragCheck.leadingAnchor, constant: 18),
+            dragNote.trailingAnchor.constraint(equalTo: v.trailingAnchor, constant: -16),
+
+            finderCheck.topAnchor.constraint(equalTo: dragNote.bottomAnchor, constant: 14),
             finderCheck.leadingAnchor.constraint(equalTo: finderLabel.trailingAnchor, constant: 8),
 
             finderField.leadingAnchor.constraint(equalTo: finderCheck.trailingAnchor, constant: 6),
@@ -384,7 +409,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             finderWindowsLabel.centerYAnchor.constraint(equalTo: finderCheck.centerYAnchor),
 
             launchCheck.topAnchor.constraint(equalTo: Self.finderSidebarAvailable ? finderCheck.bottomAnchor
-                                                                                  : speedNote.bottomAnchor,
+                                                                                  : dragNote.bottomAnchor,
                                              constant: 14),
             launchCheck.leadingAnchor.constraint(equalTo: v.leadingAnchor, constant: 16),
         ])
@@ -440,6 +465,11 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         let speeds: [AnimationSpeed] = [.off, .faster, .fast, .slow]
         guard sender.selectedSegment < speeds.count else { return }
         BindingStore.shared.animationSpeed = speeds[sender.selectedSegment]
+    }
+
+    @objc private func dragSnapToggled(_ sender: NSButton) {
+        BindingStore.shared.dragSnapEnabled = sender.state == .on
+        AppDelegate.shared?.updateDragSnap()
     }
 
     private func sidebarThresholdDescription(_ threshold: Int) -> String {

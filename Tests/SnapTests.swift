@@ -150,6 +150,52 @@ struct SnapTests {
         precondition(wide.frame == CGRect(x: v.maxX - 900, y: primaryH - v.maxY, width: 900, height: v.height),
                      "Min-size clamped Right Half should stay flush right, got \(wide.frame)")
 
+        dragTests()
+
         print("✓ Snap tests passed")
+    }
+
+    static func dragTests() {
+        // A display to the left of the primary one, so its coordinates are negative.
+        for f in [CGRect(x: 0, y: 0, width: 1440, height: 900),
+                  CGRect(x: -1920, y: -100, width: 1920, height: 1080)] {
+            let cases: [(CGPoint, WindowSnap?)] = [
+                (CGPoint(x: f.minX, y: f.midY), .left),
+                (CGPoint(x: f.maxX - 1, y: f.midY), .right),
+                (CGPoint(x: f.midX, y: f.maxY), .maximize),
+                (CGPoint(x: f.midX, y: f.minY + 1), .bottom),
+                (CGPoint(x: f.minX, y: f.maxY), .topLeft),
+                (CGPoint(x: f.minX + 100, y: f.maxY), .topLeft),        // near the corner, along the top
+                (CGPoint(x: f.minX, y: f.maxY - 100), .topLeft),        // near the corner, along the side
+                (CGPoint(x: f.maxX - 1, y: f.maxY - 100), .topRight),
+                (CGPoint(x: f.minX + 100, y: f.minY + 1), .bottomLeft),
+                (CGPoint(x: f.maxX - 1, y: f.minY + 1), .bottomRight),
+                (CGPoint(x: f.midX, y: f.midY), nil),
+                (CGPoint(x: f.minX + 50, y: f.maxY - 50), nil),         // near a corner, touching no edge
+                (CGPoint(x: f.midX, y: f.maxY - 20), nil),              // title bar of a maximized window
+                (CGPoint(x: f.maxX, y: f.midY), nil),                   // belongs to the next display
+            ]
+            for (point, expected) in cases {
+                let got = dragSnap(at: point, screenFrame: f)
+                precondition(got == expected, "Drag to \(point) in \(f) should be \(String(describing: expected)), got \(String(describing: got))")
+            }
+        }
+
+        // The preview covers what the snap fills, in bottom-left-origin coordinates.
+        let v = CGRect(x: -1920, y: -40, width: 1920, height: 1000)
+        precondition(snapFrame(for: .maximize, visibleFrame: v) == v)
+        precondition(snapFrame(for: .topRight, visibleFrame: v) == CGRect(x: -960, y: 460, width: 960, height: 500))
+        precondition(snapFrame(for: .bottom, visibleFrame: v) == CGRect(x: -1920, y: -40, width: 1920, height: 500))
+
+        let start = CGRect(x: 100, y: 100, width: 600, height: 400)
+        precondition(isWindowMove(from: start, to: start.offsetBy(dx: -90, dy: 0)))
+        precondition(!isWindowMove(from: start, to: start), "Dragging inside a window is not a move")
+        precondition(!isWindowMove(from: start, to: CGRect(x: 20, y: 100, width: 680, height: 400)),
+                     "Resizing from the left edge is not a move")
+
+        let frames = [CGRect.null, CGRect(x: 0, y: 0, width: 300, height: 200),
+                      start.offsetBy(dx: 400, dy: 0), start.offsetBy(dx: 12, dy: 3)]
+        precondition(indexOfWindow(at: start, in: frames) == 3, "Nearest window of the same size wins")
+        precondition(indexOfWindow(at: start, in: [frames[0], frames[1]]) == nil)
     }
 }

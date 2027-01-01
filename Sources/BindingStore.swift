@@ -90,6 +90,11 @@ final class BindingStore {
         set { UserDefaults.standard.set(newValue.rawValue, forKey: "animationSpeed") }
     }
 
+    var dragSnapEnabled: Bool {
+        get { UserDefaults.standard.object(forKey: "dragSnapEnabled") as? Bool ?? false }
+        set { UserDefaults.standard.set(newValue, forKey: "dragSnapEnabled") }
+    }
+
     var finderSidebarHideEnabled: Bool {
         get { UserDefaults.standard.object(forKey: "finderSidebarEnabled") as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: "finderSidebarEnabled") }

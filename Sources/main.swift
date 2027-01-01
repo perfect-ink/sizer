@@ -151,14 +151,21 @@ func snapFrontWindow(to snap: WindowSnap) {
     snapWindow(axWindow, to: snap)
 }
 
-private func snapWindow(_ axWindow: AXUIElement, to snap: WindowSnap) {
-    // Determine the screen from the window's current position.
+/// Snap a window that was dropped on an edge of `screen`.
+func snapDraggedWindow(_ axWindow: AXUIElement, to snap: WindowSnap, on screen: NSScreen) {
+    pendingAnimations.forEach { $0.cancel() }
+    pendingAnimations.removeAll()
+    snapWindow(axWindow, to: snap, on: screen)
+}
+
+/// Snaps on `targetScreen`, or on the screen the window is on if that is nil.
+private func snapWindow(_ axWindow: AXUIElement, to snap: WindowSnap, on targetScreen: NSScreen? = nil) {
     var axPosRef: CFTypeRef?
     AXUIElementCopyAttributeValue(axWindow, kAXPositionAttribute as CFString, &axPosRef)
     var currentPos = CGPoint.zero
     if let ref = axPosRef { AXValueGetValue(ref as! AXValue, .cgPoint, &currentPos) }
 
-    let screen = NSScreen.screens.first(where: {
+    let screen = targetScreen ?? NSScreen.screens.first(where: {
         currentPos.x >= $0.frame.minX && currentPos.x < $0.frame.maxX
     }) ?? NSScreen.main ?? NSScreen.screens[0]
 
@@ -501,6 +508,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var hotKeyRefs: [EventHotKeyRef] = []
     var eventHandlerRef: EventHandlerRef?
     private var settingsController: SettingsWindowController?
+    private let dragSnap = DragSnapController()
 
     private(set) var isEnabled: Bool = UserDefaults.standard.object(forKey: "sizerEnabled") as? Bool ?? true
     private weak var toggleMenuItem: NSMenuItem?
@@ -511,6 +519,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         buildMenu()
         checkAccessibility()
         registerHotkeys()
+        updateDragSnap()
         restoreLaunchAtLogin()
         syncLaunchAtLoginState()
     }
@@ -651,6 +660,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         toggleMenuItem?.state = isEnabled ? .on : .off
         applyIconState()
         isEnabled ? reloadHotkeys() : suspendHotkeys()
+        updateDragSnap()
+    }
+
+    /// Watches window drags only while Sizer and the drag setting are both on.
+    func updateDragSnap() {
+        dragSnap.isActive = isEnabled && BindingStore.shared.dragSnapEnabled
     }
 
     private func applyIconState() {

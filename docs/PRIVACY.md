@@ -1,8 +1,8 @@
 # Sizer Privacy Policy
 
-_Last updated: 18 November 2026_
+_Last updated: 1 January 2027_
 
-Sizer is a menu bar utility for macOS that resizes and repositions windows with keyboard shortcuts.
+Sizer is a menu bar utility for macOS that resizes and repositions windows with keyboard shortcuts or by dragging them to a screen edge.
 
 ## What Sizer collects
 
@@ -15,11 +15,11 @@ Nothing. Sizer does not collect, store, transmit, or share any personal data or 
 
 ## What Sizer stores on your Mac
 
-Your preferences (keyboard shortcuts, animation speed, whether Sizer is enabled, and whether it launches at login) are saved locally using the standard macOS preferences system. They stay on your Mac and are removed when you delete the app's container.
+Your preferences (keyboard shortcuts, animation speed, whether dragged windows snap, whether Sizer is enabled, and whether it launches at login) are saved locally using the standard macOS preferences system. They stay on your Mac and are removed when you delete the app's container.
 
 ## Accessibility permission
 
-Sizer asks for Accessibility access in System Settings → Privacy & Security → Accessibility. macOS requires this permission for an app to move and resize the windows of other apps and to respond to global keyboard shortcuts. Sizer uses it only for that purpose. It does not read the contents of your windows, record keystrokes, or capture your screen. You can revoke the permission at any time in System Settings.
+Sizer asks for Accessibility access in System Settings → Privacy & Security → Accessibility. macOS requires this permission for an app to move and resize the windows of other apps and to respond to global keyboard shortcuts. Sizer uses it only for that purpose. If you turn on snapping for dragged windows, Sizer also watches mouse drags and window positions while you drag, and keeps none of it. It does not read the contents of your windows, record keystrokes, or capture your screen. You can revoke the permission at any time in System Settings.
 
 ## Children
 

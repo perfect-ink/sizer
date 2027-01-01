@@ -77,6 +77,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private weak var enabledSwitch: ToggleSwitch?
     private weak var axStatusLabel: NSTextField?
     private weak var axOpenBtn: NSButton?
+    private weak var dragSnapCheckbox: NSButton?
     private weak var finderCheckbox: NSButton?
     private weak var finderTextField: NSTextField?
     private weak var launchAtLoginCheckbox: NSButton?
@@ -308,14 +309,15 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         speedNote.textColor = .tertiaryLabelColor
         v.addSubview(speedNote)
 
-        let dragCheck = NSButton(checkboxWithTitle: "Snap windows dragged to a screen edge or corner",
+        let dragCheck = NSButton(checkboxWithTitle: "Snap while dragging",
                                  target: self, action: #selector(dragSnapToggled(_:)))
         dragCheck.translatesAutoresizingMaskIntoConstraints = false
         dragCheck.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         dragCheck.state = BindingStore.shared.dragSnapEnabled ? .on : .off
         v.addSubview(dragCheck)
+        dragSnapCheckbox = dragCheck
 
-        var dragNoteText = "Sides and bottom fill half the screen, corners a quarter, and the top all of it."
+        var dragNoteText = "Drag a window to a screen edge or corner. Sides and bottom fill half the screen, corners a quarter, and the top all of it."
         if #available(macOS 15.0, *) {
             dragNoteText += " macOS can also tile dragged windows. To avoid both acting at once, turn that off in System Settings → Desktop & Dock → Windows."
         }
@@ -468,8 +470,12 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     }
 
     @objc private func dragSnapToggled(_ sender: NSButton) {
-        BindingStore.shared.dragSnapEnabled = sender.state == .on
-        AppDelegate.shared?.updateDragSnap()
+        AppDelegate.shared?.setDragSnap(sender.state == .on)
+    }
+
+    /// The menu bar has the same toggle, so it can change while this window is open.
+    func refreshDragSnap() {
+        dragSnapCheckbox?.state = BindingStore.shared.dragSnapEnabled ? .on : .off
     }
 
     private func sidebarThresholdDescription(_ threshold: Int) -> String {

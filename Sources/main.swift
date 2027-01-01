@@ -512,6 +512,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     private(set) var isEnabled: Bool = UserDefaults.standard.object(forKey: "sizerEnabled") as? Bool ?? true
     private weak var toggleMenuItem: NSMenuItem?
+    private weak var dragSnapMenuItem: NSMenuItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppDelegate.shared = self
@@ -546,6 +547,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         toggle.state = isEnabled ? .on : .off
         toggleMenuItem = toggle
         menu.addItem(toggle)
+
+        let dragItem = NSMenuItem(title: "Snap While Dragging",
+                                  action: #selector(toggleDragSnap(_:)),
+                                  keyEquivalent: "")
+        dragItem.state = BindingStore.shared.dragSnapEnabled ? .on : .off
+        dragSnapMenuItem = dragItem
+        menu.addItem(dragItem)
 
         for group in [[1,2,3,4], [5,6,7,8], [9,16,10,11], [12,13], [14,15]] {
             menu.addItem(.separator())
@@ -663,8 +671,20 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         updateDragSnap()
     }
 
+    @objc private func toggleDragSnap(_ sender: Any?) {
+        setDragSnap(!BindingStore.shared.dragSnapEnabled)
+    }
+
+    /// Saves the drag setting and shows it in both the menu and the Settings window.
+    func setDragSnap(_ enabled: Bool) {
+        BindingStore.shared.dragSnapEnabled = enabled
+        dragSnapMenuItem?.state = enabled ? .on : .off
+        settingsController?.refreshDragSnap()
+        updateDragSnap()
+    }
+
     /// Watches window drags only while Sizer and the drag setting are both on.
-    func updateDragSnap() {
+    private func updateDragSnap() {
         dragSnap.isActive = isEnabled && BindingStore.shared.dragSnapEnabled
     }
 

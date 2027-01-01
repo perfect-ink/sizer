@@ -24,7 +24,7 @@ description: |
   • Any of the four quarters
   • Maximize to fill the screen
   • Center at 75% or 50% of the screen
-  • Or turn on drag to snap, and drop a window on a screen edge or corner
+  • Or turn on Snap While Dragging, and drop a window on a screen edge or corner
 
   The default shortcuts use Control-Option-Command and Control-Option-Shift with the arrow keys, so they stay clear of the shortcuts in the apps you already use.
 
